@@ -45,7 +45,7 @@ test('crossing the physical finish line completes a timed lap and announces the 
  g.run('world=TRACK-10;tick(.002)');assert.equal(g.run('laps.completed'),1);assert.equal(g.run('laps.crossed'),false);
  g.get('retry').onclick();assert.equal(g.run('laps.completed'),0);assert.equal(g.run('laps.last'),null);
 });
-test('following the racing line covers more ground than coasting into the outside wall',()=>{
+test('following the racing line covers more ground than holding a wide lane',()=>{
  const coast=game(),drive=game();
  coast.run('reset();cars=[];world=TRACK*.15;x=.7;for(let i=0;i<600;i++)tick(1/60)');
  drive.run("reset();cars=[];world=TRACK*.15;x=racingLineAt(world);for(let i=0;i<600;i++){const target=racingLineAt(world+1500);keys.clear();if(x>target+.035)keys.add('a');else if(x<target-.035)keys.add('d');tick(1/60)}");
@@ -55,3 +55,6 @@ test('a leader who ignores the corner line can lose first to a clean-driving riv
  const g=game();g.run('reset();world=TRACK*.15;x=.7;speed=5200;position=1;cars=cars.slice(0,1);cars[0].progress=world-1200;cars[0].x=racingLineAt(cars[0].progress);cars[0].target=cars[0].x;cars[0].wasAhead=false;for(let i=0;i<480;i++)tick(1/60)');
  assert.equal(g.run('mode'),'playing');assert.equal(g.run('position'),2);
 });
+
+test('player holds a selected lane around a whole lap without steering corrections',()=>{const g=game();g.run('reset();cars=[];x=.3;for(let i=0;i<3300;i++)tick(1/60)');assert.ok(g.run('world')>engine.TRACK);assert.ok(Math.abs(g.run('x')-.3)<1e-8);assert.equal(g.run('vx'),0)});
+test('projected hero contact and banking match the rendered road at all turn phases',()=>{const g=game();for(const phase of [0,.06,.12,.25,.38,.44,.5,.75,.99]){g.run('world=TRACK*'+phase+';x=.35;projectionCache.clear()');const p=g.run('roadCarPose(project,1100,x)');assert.ok(Math.abs(p.x-195)<1e-7);assert.ok(Math.abs(p.y-844*.835)<1e-7);assert.ok(Math.abs(p.roll-g.run('Math.atan(-bankAt(world)*(.65+.24*x))'))<1e-7);assert.ok(Math.abs(p.yaw)<.02)}g.run('render()')});
