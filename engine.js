@@ -44,13 +44,12 @@ export function roadOffset(world,depth,anchor=1100){
   let offset=0;for(let i=0;i<n;i++){const u=(i+.5)*step;offset+=curveAt(world+u)*(d-u)*step;}
   return offset/36000;
 }
-// A rear-view sprite has independent road roll and a small heading shear.
-// Derive both from the exact same projected surface as its tyres.
-export function roadCarPose(project,z,lane,lateral=0,speed=6000){
+// A chase camera is already following the track. Compress the displayed banking
+// rather than rotating/shearing a rigid rear-view car into an exaggerated lean.
+export const visualBankAt = z => bankAt(z)*.18;
+export function roadCarPose(project,z,lane){
   const p=project(z,lane),left=project(z,lane-.08),right=project(z,lane+.08);
-  const dz=260,ahead=project(z+dz,clamp(lane+lateral*dz/Math.max(1800,speed),-1,1));
-  return {x:p.x,y:p.y,roll:Math.atan2(right.y-left.y,right.x-left.x),
-    yaw:clamp((ahead.x-p.x)/Math.max(8,p.y-ahead.y),-.28,.28)};
+  return {x:p.x,y:p.y,roll:Math.atan2(right.y-left.y,right.x-left.x)};
 }
 export function trackSection(z) {
   const phase = trackPhase(z), section = phase * 2 % 1;
