@@ -83,4 +83,4 @@ test('car pose follows the projected cross slope without a shear parameter',()=>
  const project=(z,lane)=>({x:200+lane*200*1100/z,y:200+200*1100/z-lane*40*1100/z});
  const pose=roadCarPose(project,1100,0);assert.equal(pose.x,200);assert.equal(pose.y,400);assert.ok(Math.abs(pose.roll-Math.atan(-.2))<1e-10);assert.equal('yaw' in pose,false);
 });
-test('display bank is subtle without changing the physical bank',()=>{for(let z=0;z<TRACK;z+=1000){assert.ok(Math.abs(visualBankAt(z)-bankAt(z)*.18)<1e-12);assert.ok(visualBankAt(z)<=.0612)}assert.equal(bankAt(TRACK/4),.34)});
+test('display bank is subtle without changing the physical bank',()=>{for(let z=0;z<TRACK;z+=1000){assert.ok(Math.abs(visualBankAt(z)-bankAt(z)*.18)<1e-12);assert.ok(visualBankAt(z)<=.0612+1e-12)}assert.equal(bankAt(TRACK/4),.34)});
