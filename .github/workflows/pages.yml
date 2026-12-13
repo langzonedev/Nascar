@@ -21,6 +21,21 @@ jobs:
         with:
           node-version: 22
       - run: npm run check && npm test
+      - name: Install isolated Chromium verification tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/redline-tools" --no-save --no-package-lock playwright
+          "$RUNNER_TEMP/redline-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify rigid cars and steering in Chromium
+        run: node tests/browser-smoke.cjs
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/redline-tools/node_modules/playwright
+          REDLINE_SCREENSHOTS: ${{ runner.temp }}/redline-screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redline-browser-frames
+          path: ${{ runner.temp }}/redline-screenshots
+          if-no-files-found: ignore
       - uses: actions/configure-pages@v5
         with:
           enablement: true
