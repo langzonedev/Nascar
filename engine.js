@@ -19,6 +19,39 @@ export function linePace(pace, lane, z) {
   return pace * (1 - corner * (.14 + Math.min(1.4, error) ** 1.4 * .18));
 }
 export const cornerPull = (z, speed, pace) => bankAt(z) / .34 * .22 * (speed / (pace * .9)) ** 2 || 0;
+// Track-relative lateral control. The car follows the local track tangent when
+// the driver releases steering; no artificial push toward the outer wall.
+// Corner load affects deliberate lane changes, not the chosen lane itself.
+export function stepSteering(lane,velocity,steer,z,speed,pace,dt,spin=false){
+  steer=clamp(steer,-1,1);
+  const load=Math.min(.38,cornerPull(z,speed,pace))*.45;
+  const target=(steer*1.3+Math.abs(steer)*load)*(spin?.35:1);
+  const decay=Math.exp(-dt*(steer===0?15:9));
+  let vx=target+(velocity-target)*decay;
+  if(steer===0&&Math.abs(vx)<.005)vx=0;
+  // Integrate the exponential response, not frame-dependent Euler drift.
+  const travel=target*dt+(velocity-target)*(1-decay)/(steer===0?15:9);
+  const x=clamp(lane+travel,-.81,.81);
+  const onWall=Math.abs(x)>.80&&(Math.sign(steer)===Math.sign(x)||Math.sign(travel)===Math.sign(x));
+  if((x===.81&&vx>0)||(x===-.81&&vx<0))vx=0;
+  return {x,vx,onWall};
+}
+// Project the centreline in the tangent frame at the player's own track position.
+// Integrate signed curvature over distance; offset and tangent are zero at the car.
+export function roadOffset(world,depth,anchor=1100){
+  const d=depth-anchor;if(d===0)return 0;
+  const n=Math.max(1,Math.ceil(Math.abs(d)/600)),step=d/n;
+  let offset=0;for(let i=0;i<n;i++){const u=(i+.5)*step;offset+=curveAt(world+u)*(d-u)*step;}
+  return offset/36000;
+}
+// A rear-view sprite has independent road roll and a small heading shear.
+// Derive both from the exact same projected surface as its tyres.
+export function roadCarPose(project,z,lane,lateral=0,speed=6000){
+  const p=project(z,lane),left=project(z,lane-.08),right=project(z,lane+.08);
+  const dz=260,ahead=project(z+dz,clamp(lane+lateral*dz/Math.max(1800,speed),-1,1));
+  return {x:p.x,y:p.y,roll:Math.atan2(right.y-left.y,right.x-left.x),
+    yaw:clamp((ahead.x-p.x)/Math.max(8,p.y-ahead.y),-.28,.28)};
+}
 export function trackSection(z) {
   const phase = trackPhase(z), section = phase * 2 % 1;
   if (section < .12 || section > .88) return phase > .25 && phase < .75 ? 'BACK STRAIGHT' : 'HOME STRAIGHT';
