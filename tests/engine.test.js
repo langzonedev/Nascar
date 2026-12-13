@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {TRACK,FIELD_SIZE,curveAt,bankAt,drafting,collision,stepCharge,createField,stepRivals,racePosition,trackGap,racePace,freshContact,advanceContact,registerContact,racingLineAt,linePace,cornerPull,trackSection,freshLap,updateLap} from '../engine.js';
+import {TRACK,FIELD_SIZE,curveAt,bankAt,drafting,collision,stepCharge,createField,stepRivals,racePosition,trackGap,racePace,freshContact,advanceContact,registerContact,racingLineAt,linePace,cornerPull,trackSection,freshLap,updateLap,stepSteering,roadOffset,roadCarPose} from '../engine.js';
 test('oval and banking are continuous and repeat with two left turns',()=>{
  for(let z=0;z<TRACK;z+=100){assert.ok(Math.abs(curveAt(z)-curveAt(z+TRACK))<1e-10);assert.ok(Math.abs(curveAt(z)-curveAt(z+1))<.001);assert.ok(bankAt(z)>=0&&bankAt(z)<=.34)}
  assert.equal(curveAt(0),0);assert.equal(curveAt(TRACK/2),0);assert.ok(curveAt(TRACK/4)<-1);assert.ok(curveAt(TRACK*3/4)<-1);
@@ -66,4 +66,21 @@ test('lap crossings record time and PB once, even if contact moves back over the
  lap=updateLap(lap,TRACK-10,40.1);assert.equal(lap.crossed,false);lap=updateLap(lap,TRACK+5,40.2);assert.equal(lap.crossed,false);assert.equal(lap.started,40);
  lap=updateLap(lap,TRACK*2+1,85);assert.equal(lap.last,45);assert.equal(lap.best,40);assert.equal(lap.personalBest,false);
  lap=updateLap(lap,TRACK*3+1,123);assert.equal(lap.best,38);assert.ok(lap.personalBest);
+});
+
+test('neutral steering holds the chosen lane through both banks at normal and boost speeds',()=>{
+ for(const speed of [6000,9400])for(const lane of [-.55,0,.55]){let s={x:lane,vx:0};for(let z=0;z<TRACK;z+=speed/60){s=stepSteering(s.x,s.vx,0,z,speed,6000,1/60);assert.ok(Math.abs(s.x-lane)<1e-10)}}
+});
+test('manual lane changes remain responsive, with bounded release travel and wall pressure',()=>{
+ for(const steer of [-1,1]){let s={x:0,vx:0};for(let i=0;i<30;i++)s=stepSteering(s.x,s.vx,steer,TRACK/4,9000,6000,1/60);assert.ok(s.x*steer>.35);const before=s.x;for(let i=0;i<90;i++)s=stepSteering(s.x,s.vx,0,TRACK/4,9000,6000,1/60);assert.ok(Math.abs(s.x-before)<.11);assert.equal(s.vx,0)}
+ const edge=stepSteering(.81,1,1,TRACK/4,9000,6000,1/60);assert.ok(edge.onWall);assert.equal(edge.x,.81);assert.equal(edge.vx,0);
+});
+test('road projection is anchored to local tangent, continuous and periodic',()=>{
+ for(let z=0;z<TRACK;z+=1000){assert.equal(roadOffset(z,1100),0);assert.ok(Math.abs(roadOffset(z,1101))<.0001);assert.ok(Math.abs(roadOffset(z,1099))<.0001);assert.ok(Math.abs(roadOffset(z,18000)-roadOffset(z+TRACK,18000))<1e-8);assert.ok(Math.abs(roadOffset(z,18000)-roadOffset(z+1,18000))<3)}
+ assert.ok(roadOffset(TRACK/4,18000)<0);
+});
+test('car pose uses the real projected road cross slope and independent steering heading',()=>{
+ const project=(z,lane)=>({x:200+lane*200*1100/z,y:200+200*1100/z-lane*40*1100/z});
+ const pose=roadCarPose(project,1100,0);assert.equal(pose.x,200);assert.equal(pose.y,400);assert.ok(Math.abs(pose.roll-Math.atan(-.2))<1e-10);assert.equal(pose.yaw,0);
+ const right=roadCarPose(project,1100,0,1.3,6000);assert.ok(right.yaw>0);assert.equal(right.roll,pose.roll);
 });
