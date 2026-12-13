@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {TRACK,FIELD_SIZE,curveAt,bankAt,drafting,collision,stepCharge,createField,stepRivals,racePosition,trackGap,racePace,freshContact,advanceContact,registerContact,racingLineAt,linePace,cornerPull,trackSection,freshLap,updateLap,stepSteering,roadOffset,roadCarPose} from '../engine.js';
+import {TRACK,FIELD_SIZE,curveAt,bankAt,drafting,collision,stepCharge,createField,stepRivals,racePosition,trackGap,racePace,freshContact,advanceContact,registerContact,racingLineAt,linePace,cornerPull,trackSection,freshLap,updateLap,stepSteering,roadOffset,roadCarPose,visualBankAt} from '../engine.js';
 test('oval and banking are continuous and repeat with two left turns',()=>{
  for(let z=0;z<TRACK;z+=100){assert.ok(Math.abs(curveAt(z)-curveAt(z+TRACK))<1e-10);assert.ok(Math.abs(curveAt(z)-curveAt(z+1))<.001);assert.ok(bankAt(z)>=0&&bankAt(z)<=.34)}
  assert.equal(curveAt(0),0);assert.equal(curveAt(TRACK/2),0);assert.ok(curveAt(TRACK/4)<-1);assert.ok(curveAt(TRACK*3/4)<-1);
@@ -79,8 +79,8 @@ test('road projection is anchored to local tangent, continuous and periodic',()=
  for(let z=0;z<TRACK;z+=1000){assert.equal(roadOffset(z,1100),0);assert.ok(Math.abs(roadOffset(z,1101))<.0001);assert.ok(Math.abs(roadOffset(z,1099))<.0001);assert.ok(Math.abs(roadOffset(z,18000)-roadOffset(z+TRACK,18000))<1e-8);assert.ok(Math.abs(roadOffset(z,18000)-roadOffset(z+1,18000))<3)}
  assert.ok(roadOffset(TRACK/4,18000)<0);
 });
-test('car pose uses the real projected road cross slope and independent steering heading',()=>{
+test('car pose follows the projected cross slope without a shear parameter',()=>{
  const project=(z,lane)=>({x:200+lane*200*1100/z,y:200+200*1100/z-lane*40*1100/z});
- const pose=roadCarPose(project,1100,0);assert.equal(pose.x,200);assert.equal(pose.y,400);assert.ok(Math.abs(pose.roll-Math.atan(-.2))<1e-10);assert.equal(pose.yaw,0);
- const right=roadCarPose(project,1100,0,1.3,6000);assert.ok(right.yaw>0);assert.equal(right.roll,pose.roll);
+ const pose=roadCarPose(project,1100,0);assert.equal(pose.x,200);assert.equal(pose.y,400);assert.ok(Math.abs(pose.roll-Math.atan(-.2))<1e-10);assert.equal('yaw' in pose,false);
 });
+test('display bank is subtle without changing the physical bank',()=>{for(let z=0;z<TRACK;z+=1000){assert.ok(Math.abs(visualBankAt(z)-bankAt(z)*.18)<1e-12);assert.ok(visualBankAt(z)<=.0612)}assert.equal(bankAt(TRACK/4),.34)});
