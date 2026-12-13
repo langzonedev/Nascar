@@ -15,7 +15,7 @@ A sunset stock-car battle built for a phone or desktop. Start **12th in a persis
 
 Acceleration is automatic, with a rolling start at race pace. Opponents have closely matched engines, so driving alongside them offers little advantage. Follow closely until the yellow meter fills, then **pull out when the automatic 2.8-second slingshot fires**. Plan a clear passing lane before the boost arrives.
 
-On corners, steer into the bend and follow the optional green guide: wide entry, inside apex, then open out on exit. Outward pull increases with speed, so boosting through a bend takes more correction. A poor line scrubs speed; wall riding costs more. Rivals use the same corner-speed rules and seek a clear racing line, so untidy cornering can cost the lead.
+On corners, choose your lane and follow the optional green guide: wide entry, inside apex, then open out on exit. Release steering to hold your selected lane through the bend. Corner load slightly resists deliberate inward lane changes at high speed; there is no forced outward drift. A poor line scrubs speed; wall pressure costs more. Rivals use the same corner-speed rules and seek a clear racing line, so untidy cornering can cost the lead.
 
 Use **LINE** to show or hide the guide. The checkered start/finish stripe, overhead gantry, four numbered turn boards and back-straight sign mark the circuit. The lap HUD shows your current timer, last completed lap and personal best; crossing the stripe announces the next lap. Your best lap is saved on this device.
 
